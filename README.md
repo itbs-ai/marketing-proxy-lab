@@ -4,10 +4,16 @@ Minimal **customer marketing site** (Next.js) that polls the blog-template **pub
 
 ## Documentation
 
-**English (client handoff)**
+**GetSol (hosted pages on getsol.app) — start here**
+
+- [docs/marketing-proxy-integration-getsol-en.pdf](docs/marketing-proxy-integration-getsol-en.pdf) — copy-paste env vars + steps + AI prompt
+- [docs/marketing-proxy-integration-getsol-en.md](docs/marketing-proxy-integration-getsol-en.md)
+- [docs/getsol.env.example](docs/getsol.env.example)
+
+**English (generic template)**
 
 - [docs/marketing-proxy-integration-en.md](docs/marketing-proxy-integration-en.md)
-- [docs/marketing-proxy-integration-en.pdf](docs/marketing-proxy-integration-en.pdf) — plain-language overview + steps + AI prompt
+- [docs/marketing-proxy-integration-en.pdf](docs/marketing-proxy-integration-en.pdf)
 
 **Russian**
 
