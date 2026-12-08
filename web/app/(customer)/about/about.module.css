@@ -1,0 +1,118 @@
+.page {
+  background: #faf6f1;
+  color: #3d2c29;
+  min-height: 100%;
+}
+
+.heroBand {
+  background: linear-gradient(120deg, #c2410c 0%, #ea580c 45%, #f97316 100%);
+  color: #fff7ed;
+  padding: 3rem 1.5rem;
+}
+
+.heroInner {
+  max-width: 40rem;
+  margin: 0 auto;
+}
+
+.heroLabel {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  opacity: 0.9;
+  margin-bottom: 0.75rem;
+}
+
+.heroTitle {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(2.25rem, 4vw, 3rem);
+  font-weight: 400;
+  line-height: 1.15;
+  margin: 0 0 1rem;
+}
+
+.heroText {
+  font-size: 1.0625rem;
+  line-height: 1.65;
+  opacity: 0.95;
+  margin: 0;
+}
+
+.content {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 2.5rem 1.5rem 4rem;
+}
+
+.content h2 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.5rem;
+  font-weight: 400;
+  margin: 0 0 1rem;
+  color: #9a3412;
+}
+
+.content p {
+  line-height: 1.7;
+  margin: 0 0 1.25rem;
+  color: #57534e;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+  margin: 2rem 0;
+}
+
+.stat {
+  text-align: center;
+  padding: 1.25rem 0.75rem;
+  background: #fff;
+  border-radius: 0.75rem;
+  border: 1px solid #e7e5e4;
+  box-shadow: 0 4px 24px rgba(120, 53, 15, 0.06);
+}
+
+.stat strong {
+  display: block;
+  font-size: 1.75rem;
+  color: #c2410c;
+  font-weight: 700;
+}
+
+.stat span {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #78716c;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 1.5rem;
+  padding: 0.625rem 1.125rem;
+  background: #292524;
+  color: #fafaf9;
+  text-decoration: none;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.back:hover {
+  background: #1c1917;
+}
+
+.note {
+  margin-top: 2rem;
+  padding: 1rem 1.25rem;
+  background: #ffedd5;
+  border-left: 4px solid #ea580c;
+  border-radius: 0 0.5rem 0.5rem 0;
+  font-size: 0.875rem;
+  color: #7c2d12;
+}
