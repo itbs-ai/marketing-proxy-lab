@@ -110,7 +110,7 @@ export function isPublishedPath(pathname: string): boolean {
   return cache.paths.has(normalizePath(pathname));
 }
 
-/** Published page HTML may reference `/_next/image` and `/topics/foo/hero.webp` — proxy those too. */
+/** Files under a published path (e.g. `/topics/foo/hero.webp`) are proxied too. */
 export function shouldProxyToTemplate(pathname: string): boolean {
   const normalized = normalizePath(pathname);
   if (cache.paths.has(normalized)) {

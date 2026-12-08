@@ -70,7 +70,7 @@ TEMPLATE_ASSET_PREFIX=/blog-assets
 NEXT_PUBLIC_SITE_URL=https://getsol.app
 ```
 
-Optional (only if you add the refresh URL in Step 5 — pick a long random password and paste the same value here):
+Optional (only if you add the refresh URL in Step 4 — pick a long random password and paste the same value here):
 
 ```env
 MANIFEST_WEBHOOK_SECRET=
@@ -92,7 +92,7 @@ MANIFEST_WEBHOOK_SECRET=
 
 ### Step 3 — Request routing (middleware)
 
-**In plain words:** for each visit, if the URL is on the list (or is an image/style file for those pages), load content from `https://getsol-xi.vercel.app` on the server. Do **not** redirect the browser.
+**In plain words:** for each visit, if the URL is on the list (or is a static file for those pages, or `/blog-assets/...`), load content from `https://getsol-xi.vercel.app` on the server. Do **not** redirect the browser. Do **not** proxy `/_next/image` — your own Next.js image optimization keeps working on getsol.app pages.
 
 **What to do:** copy to the **root** of your Next app:
 
@@ -102,21 +102,7 @@ MANIFEST_WEBHOOK_SECRET=
 
 ---
 
-### Step 4 — Image forwarding
-
-**In plain words:** Sol pages load images via your domain; this config forwards those image requests to the template so pictures do not break.
-
-**What to do:** merge into your `next.config.ts` using the sample:
-
-| Sample file | Your repo |
-|-------------|-----------|
-| [web/next.config.ts](https://github.com/itbs-ai/marketing-proxy-lab/blob/main/web/next.config.ts) | `next.config.ts` |
-
-(`TEMPLATE_ORIGIN` from Step 1 must be set at build time on Vercel.)
-
----
-
-### Step 5 — Optional: refresh list after publish
+### Step 4 — Optional: refresh list after publish
 
 **In plain words:** after a new page is published, you can refresh the path list immediately instead of waiting 5 minutes.
 
@@ -131,30 +117,30 @@ Share your refresh URL with your Sol integration contact, for example:
 `POST https://getsol.app/api/integration/revalidate-manifest`  
 Header: `Authorization: Bearer <your MANIFEST_WEBHOOK_SECRET>`
 
-You can skip Step 5 at first.
+You can skip Step 4 at first.
 
 ---
 
-### Step 6 — Verify on getsol.app
+### Step 5 — Verify on getsol.app
 
 | Open | Expect |
 |------|--------|
 | `https://getsol.app/<your-page-not-on-list>` | Your design only |
 | `https://getsol.app/topics/yoga` | Sol topic layout, URL still `getsol.app` |
-| DevTools → Network | `/blog-assets/...` and images → success (no CORS) |
+| DevTools → Network | `/blog-assets/...` → success (no CORS) |
 
 **Sign-off**
 
 1. Sol pages on the list render text, images, CSS.  
-2. Your pages off the list are unchanged.  
+2. Your pages off the list are unchanged (including your `next/image` if you use it).  
 3. Browser never navigates to `getsol-xi.vercel.app` visibly.  
 4. New publishes appear within 5 minutes (or after refresh URL).
 
 | Problem | Fix |
 |---------|-----|
-| Broken images on `/topics/...` | Steps 3 + 4 deployed, redeploy after env vars |
+| Broken styles/scripts on `/topics/...` | Step 3 deployed, check `/blog-assets` and env vars |
 | Home shows Sol content | `/` may be on the list — align paths with your team |
-| New topic missing | Wait for poll or enable Step 5 |
+| New topic missing | Wait for poll or enable Step 4 |
 
 ---
 
@@ -182,16 +168,16 @@ NEXT_PUBLIC_SITE_URL=https://getsol.app
 COPY OR ADAPT THESE SAMPLE FILES (public repo)
 - lib/manifest.ts from https://github.com/itbs-ai/marketing-proxy-lab/blob/main/web/lib/manifest.ts
 - middleware.ts from https://github.com/itbs-ai/marketing-proxy-lab/blob/main/web/middleware.ts
-- next.config.ts from https://github.com/itbs-ai/marketing-proxy-lab/blob/main/web/next.config.ts
 Optional: app/api/integration/revalidate-manifest/route.ts
 
 RULES
 - Rewrite, not redirect, to TEMPLATE_ORIGIN.
-- Proxy /blog-assets/*, /_next/image, and files under manifest paths.
+- Proxy /blog-assets/* and files under manifest paths only.
+- Do NOT proxy /_next/image (we use Next.js Image on our own pages).
 - Do not fetch MANIFEST_URL from browser code on every page view.
 
 ACCEPTANCE
-- https://getsol.app/topics/yoga → Sol page, same URL, images OK
+- https://getsol.app/topics/yoga → Sol page, same URL
 - A getsol.app-only page → our UI unchanged
 - No CORS errors on /topics/yoga
 

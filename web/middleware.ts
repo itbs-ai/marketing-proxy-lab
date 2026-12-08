@@ -27,11 +27,6 @@ export async function middleware(request: NextRequest) {
 
   await ensureManifestLoaded();
 
-  // Next/Image optimizer URLs in proxied HTML point at `/_next/image`, not `/blog-assets`.
-  if (pathname === "/_next/image" || pathname.startsWith("/_next/image/")) {
-    return rewriteToTemplate(request) ?? NextResponse.next();
-  }
-
   if (pathname === assetPrefix || pathname.startsWith(`${assetPrefix}/`)) {
     return rewriteToTemplate(request) ?? NextResponse.next();
   }
@@ -45,9 +40,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: [
-    "/_next/image",
-    "/_next/image/:path*",
-    "/((?!_next/static|favicon.ico|api/integration).*)",
-  ],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/integration).*)"],
 };

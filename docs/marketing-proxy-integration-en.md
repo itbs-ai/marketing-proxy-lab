@@ -108,10 +108,9 @@ It should send traffic to the template when the path is:
 
 - on the list, or
 - a **file under** a listed path (example: `/topics/yoga/hero.webp`),
-- or `/blog-assets/...` (styles and scripts for our pages),
-- or `/_next/image?...` (resized images for our pages).
+- or `/blog-assets/...` (styles and scripts for our pages).
 
-Leave everything else (your `/_next/static`, your `/about`, etc.) alone.
+Leave everything else alone — including `/_next/image` (your Next.js Image optimization on your own pages).
 
 **Sample code:** `middleware.ts` from the integration sample package.
 
@@ -119,17 +118,7 @@ Leave everything else (your `/_next/static`, your `/about`, etc.) alone.
 
 ---
 
-### Step 4 — Fix images on our pages
-
-**In plain words:** our HTML asks your domain for image URLs. Some of them must be forwarded to the template, or pictures break.
-
-**What to add:** in `next.config.ts`, forward `/_next/image` to `{TEMPLATE_ORIGIN}/_next/image` (a “before files” rewrite). On many hosts this is required in addition to middleware.
-
-**Sample code:** `next.config.ts` from the integration sample package.
-
----
-
-### Step 5 — Optional: “refresh the list” URL
+### Step 4 — Optional: “refresh the list” URL
 
 **In plain words:** after we publish a new page, you can refresh the path list immediately instead of waiting for the timer.
 
@@ -143,7 +132,7 @@ You can skip this step at first and rely on the 5-minute poll.
 
 ---
 
-### Step 6 — Check that it works
+### Step 5 — Check that it works
 
 | You open | You should see |
 |----------|----------------|
@@ -163,15 +152,15 @@ You can skip this step at first and rely on the 5-minute poll.
 
 | Problem | What to check |
 |---------|----------------|
-| Broken images on our pages | Step 3 and Step 4 (assets + image forwarding) |
+| Broken styles on our pages | Step 3 (`/blog-assets` and path proxy) |
 | Your homepage shows our content | `/` may be on the list; use another URL for your home or align with us |
-| New page not proxied yet | List not refreshed; wait or use Step 5 |
+| New page not proxied yet | List not refreshed; wait or use Step 4 |
 
 ---
 
 ## Appendix — Prompt for an AI coding assistant
 
-Copy everything inside the box below into Cursor, ChatGPT, Claude, etc. Replace the words in CAPS with your real values. Attach or paste the **sample code files** from your integration package (`lib/manifest.ts`, `middleware.ts`, `next.config.ts`, optional revalidate route).
+Copy everything inside the box below into Cursor, ChatGPT, Claude, etc. Replace the words in CAPS with your real values. Attach or paste the **sample code files** from your integration package (`lib/manifest.ts`, `middleware.ts`, optional revalidate route).
 
 ```
 We need a reverse proxy integration on our Next.js website.
@@ -192,9 +181,8 @@ VALUES WE RECEIVED
 IMPLEMENTATION (match the sample files we were given)
 1. Environment variables: TEMPLATE_ORIGIN, MANIFEST_URL, MANIFEST_SECRET, MANIFEST_POLL_MS=300000, TEMPLATE_ASSET_PREFIX=/blog-assets, NEXT_PUBLIC_SITE_URL.
 2. lib/manifest.ts — poll the list URL on a timer; cache paths; support optional bearer auth.
-3. middleware.ts — rewrite to TEMPLATE_ORIGIN for: listed paths, files under listed paths, /blog-assets/*, /_next/image.
-4. next.config.ts — beforeFiles rewrite /_next/image to TEMPLATE_ORIGIN/_next/image.
-5. Optional POST route to force-refresh the cached list, secured with MANIFEST_WEBHOOK_SECRET.
+3. middleware.ts — rewrite to TEMPLATE_ORIGIN for: listed paths, files under listed paths, /blog-assets/* only. Do NOT proxy /_next/image.
+4. Optional POST route to force-refresh the cached list, secured with MANIFEST_WEBHOOK_SECRET.
 
 RULES
 - No redirect to PARTNER_TEMPLATE_HOST.
