@@ -116,3 +116,140 @@
   font-size: 0.875rem;
   color: #7c2d12;
 }
+
+.proofPanel {
+  margin-bottom: 2.5rem;
+  padding: 1.5rem;
+  border-radius: 1rem;
+  border: 2px dashed #ea580c;
+  background: #fff;
+  box-shadow: 0 8px 32px rgba(194, 65, 12, 0.08);
+}
+
+.proofPanel h2 {
+  margin-top: 0;
+}
+
+.proofGrid {
+  display: grid;
+  gap: 1.25rem;
+  margin: 1.5rem 0;
+}
+
+@media (min-width: 640px) {
+  .proofGrid {
+    grid-template-columns: auto 1fr;
+    align-items: start;
+  }
+}
+
+.proofFigure {
+  margin: 0;
+  text-align: center;
+}
+
+.proofImg {
+  border-radius: 1rem;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+}
+
+.proofFigure figcaption {
+  margin-top: 0.5rem;
+  font-size: 0.75rem;
+  color: #78716c;
+}
+
+.proofIcons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.iconCard {
+  flex: 1 1 6rem;
+  min-height: 5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.75rem;
+  border-radius: 0.75rem;
+  border: 1px solid #e7e5e4;
+  background-color: #faf6f1;
+  background-size: 32px 32px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #57534e;
+}
+
+.iconGlyph {
+  font-size: 1.75rem;
+  color: #c2410c;
+  line-height: 1;
+}
+
+.iconSvg {
+  width: 2rem;
+  height: 2rem;
+}
+
+.proofClient {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  padding: 1rem 1.125rem;
+  margin: 1rem 0;
+  border-radius: 0.75rem;
+  background: #292524;
+  color: #fafaf9;
+}
+
+.proofClient strong {
+  display: block;
+  margin-bottom: 0.35rem;
+  color: #fbbf24;
+}
+
+.proofClient p {
+  margin: 0 0 0.35rem;
+  font-size: 0.8125rem;
+  color: #e7e5e4;
+}
+
+.proofClient code {
+  color: #fde68a;
+}
+
+.proofHint {
+  opacity: 0.85;
+}
+
+.proofIcon {
+  flex-shrink: 0;
+  margin-top: 0.15rem;
+}
+
+.proofScriptTarget {
+  padding: 0.875rem 1rem;
+  border-radius: 0.75rem;
+  background: #ffedd5;
+  border: 1px solid #fdba74;
+  font-size: 0.8125rem;
+  color: #7c2d12;
+  font-family: ui-monospace, monospace;
+}
+
+.checklist {
+  margin: 1.25rem 0 0;
+  padding-left: 1.25rem;
+  color: #57534e;
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.checklist li {
+  margin-bottom: 0.35rem;
+}

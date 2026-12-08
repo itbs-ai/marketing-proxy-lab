@@ -110,6 +110,23 @@ export function isPublishedPath(pathname: string): boolean {
   return cache.paths.has(normalizePath(pathname));
 }
 
+/** Published page HTML may reference `/_next/image` and `/topics/foo/hero.webp` — proxy those too. */
+export function shouldProxyToTemplate(pathname: string): boolean {
+  const normalized = normalizePath(pathname);
+  if (cache.paths.has(normalized)) {
+    return true;
+  }
+  for (const published of cache.paths) {
+    if (published === "/") {
+      continue;
+    }
+    if (normalized.startsWith(`${published}/`)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export function templateOrigin(): string | null {
   const origin = process.env.TEMPLATE_ORIGIN?.trim().replace(/\/+$/, "");
   return origin || null;

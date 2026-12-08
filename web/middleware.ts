@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 import {
   ensureManifestLoaded,
-  isPublishedPath,
+  shouldProxyToTemplate,
   templateAssetPrefix,
   templateOrigin,
 } from "./lib/manifest";
@@ -27,8 +27,8 @@ export async function middleware(request: NextRequest) {
 
   await ensureManifestLoaded();
 
-  // Path conflicts: manifest paths always win over local App Router pages (Snoika-first).
-  if (isPublishedPath(pathname)) {
+  // Next/Image optimizer URLs in proxied HTML point at `/_next/image`, not `/blog-assets`.
+  if (pathname === "/_next/image" || pathname.startsWith("/_next/image/")) {
     return rewriteToTemplate(request) ?? NextResponse.next();
   }
 
@@ -36,9 +36,18 @@ export async function middleware(request: NextRequest) {
     return rewriteToTemplate(request) ?? NextResponse.next();
   }
 
+  // Path conflicts: manifest paths (and their assets) win over local routes (Snoika-first).
+  if (shouldProxyToTemplate(pathname)) {
+    return rewriteToTemplate(request) ?? NextResponse.next();
+  }
+
   return NextResponse.next();
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/integration).*)"],
+  matcher: [
+    "/_next/image",
+    "/_next/image/:path*",
+    "/((?!_next/static|favicon.ico|api/integration).*)",
+  ],
 };
