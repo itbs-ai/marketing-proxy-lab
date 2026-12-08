@@ -2,13 +2,20 @@
 
 Minimal **customer marketing site** (Next.js) that polls the blog-template **published-paths manifest** and **reverse-proxies** matching routes to the template origin — same URL on `:3000`, HTML from `:3001`.
 
-## Documentation (RU) — для клиента (настройка на его стороне)
+## Documentation
 
-- Markdown: [docs/integraciya-marketing-proxy.ru.md](docs/integraciya-marketing-proxy.ru.md)
-- PDF: [docs/integraciya-marketing-proxy.ru.pdf](docs/integraciya-marketing-proxy.ru.pdf)
-- **Весь код Next.js демо:** [docs/nextjs-polny-kod.md](docs/nextjs-polny-kod.md)
+**English (client handoff)**
 
-Regenerate PDF: `cd docs && npx md-to-pdf integraciya-marketing-proxy.ru.md`
+- [docs/marketing-proxy-integration-en.md](docs/marketing-proxy-integration-en.md)
+- [docs/marketing-proxy-integration-en.pdf](docs/marketing-proxy-integration-en.pdf) — steps 1–6 + AI prompt (Appendix A)
+
+**Russian**
+
+- [docs/integraciya-marketing-proxy.ru.md](docs/integraciya-marketing-proxy.ru.md)
+- [docs/integraciya-marketing-proxy.ru.pdf](docs/integraciya-marketing-proxy.ru.pdf)
+- **Full Next.js demo code:** [docs/nextjs-polny-kod.md](docs/nextjs-polny-kod.md)
+
+Regenerate PDF: `cd docs && npx md-to-pdf <file>.md`
 
 ## Prerequisites
 
