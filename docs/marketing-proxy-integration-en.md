@@ -1,195 +1,213 @@
-# Snoika pages on your domain (reverse proxy)
+# Integration guide: hosted pages on your website address
 
-**Audience:** Your engineering team (Next.js App Router).  
-**Goal:** Some URLs stay on **your** site; Snoika-published URLs are served **on the same domain** via server-side proxy (no redirect).
+**Who this is for:** people on your team who run the website (often Next.js).  
+**What you received:** a list URL (manifest), a hosting URL for our pages (template), and maybe a secret key.
 
 ---
 
-## What Snoika provides (GetSol / blog-template)
+## Part 1 — What we are doing (in plain language)
 
-After deploy on branch `clients/getsol`:
+### The situation
 
-| Item | Example |
-|------|---------|
-| Template origin | `https://<your-template-host>` (Vercel production URL) |
-| Manifest API | `GET https://<your-template-host>/api/integration/published-paths` |
-| Optional auth | `Authorization: Bearer <SNOIKA_INTEGRATION_MANIFEST_SECRET>` |
+Your company has its **own** website (home, pricing, about, product).  
+We host **extra** pages for you (articles, topic pages, and similar). Each has its **own link**, for example:
 
-The manifest lists every path from **`/sitemap.xml` ∪ `/blog/sitemap.xml`**, normalized:
+`https://yoursite.com/topics/yoga`
+
+You want visitors to stay on **yoursite.com** in the browser. You do **not** want a redirect to another domain.
+
+### The idea
+
+1. We give you a **list of links** that should show our content (updated when you publish).
+2. On **your** server, you add a simple rule:  
+   **if the link is on the list → show our page behind the scenes;**  
+   **if not on the list → show your normal site.**
+3. The visitor still sees `yoursite.com/...` in the address bar.
+
+This is called a **reverse proxy** (or “rewrite”). It is not a redirect.
+
+### What you get from us (credentials)
+
+Your integration contact should send:
+
+| What | Example | In plain words |
+|------|---------|----------------|
+| **Template URL** | `https://pages.example.cdn/...` | Where our pages actually live |
+| **List URL (manifest)** | `https://pages.example.cdn/.../api/integration/published-paths` | The up-to-date list of paths on **your** domain |
+| **List secret (optional)** | a long password | Send as `Authorization: Bearer …` when downloading the list |
+
+The list returns JSON like:
 
 ```json
 {
-  "version": 1,
-  "publicBaseUrl": "https://www.yoursite.com",
-  "pathCount": 25,
-  "etag": "\"…\"",
-  "paths": [{ "path": "/topics/yoga", "lastModified": "…" }],
-  "warnings": []
+  "paths": [
+    { "path": "/topics/yoga" },
+    { "path": "/blog" }
+  ]
 }
 ```
 
-Poll this API (or call your webhook after publish). **Do not** fetch it on every visitor request from the browser.
+You only need the `path` values (e.g. `/topics/yoga`). Refresh this list every few minutes, or when we ping your “refresh” URL after a publish (see optional step below). **Do not** download the list from the visitor’s browser on every page view.
 
-Reference implementation: [github.com/itbs-ai/marketing-proxy-lab](https://github.com/itbs-ai/marketing-proxy-lab) (`web/` folder).
+### If the same link exists twice
 
----
+If both you and we have a page at the same path (e.g. `/about`), **our list wins**: that URL shows our content. Plan your site menu accordingly, or use different paths for your own pages.
 
-## Step 1 — Environment variables
+### When it is done
 
-Add to Vercel / `.env.local`:
-
-| Variable | Purpose |
-|----------|---------|
-| `TEMPLATE_ORIGIN` | Snoika template base URL (no trailing slash) |
-| `MANIFEST_URL` | Full URL to `/api/integration/published-paths` |
-| `MANIFEST_SECRET` | Bearer token if Snoika enabled manifest auth |
-| `MANIFEST_POLL_MS` | Refresh interval (e.g. `300000` = 5 min) |
-| `TEMPLATE_ASSET_PREFIX` | Usually `/blog-assets` |
-| `MANIFEST_WEBHOOK_SECRET` | Optional: protects your revalidate route |
-| `NEXT_PUBLIC_SITE_URL` | Your public site URL |
+- Links **on the list** → look like our design, still under **your** domain, images and styles work.
+- Links **not on the list** → unchanged, your design and your scripts.
+- No “blocked by CORS” errors for normal page browsing (the browser only talks to your domain).
 
 ---
 
-## Step 2 — Add `lib/manifest.ts`
+## Part 2 — How to build it (step by step)
 
-- In-memory cache: `Set` of paths + `etag` + `fetchedAt`
-- `ensureManifestLoaded()` — `fetch` manifest with `If-None-Match`, handle `304`
-- `shouldProxyToTemplate(pathname)` — exact manifest path **or** sub-path (e.g. `/topics/yoga/hero.webp`)
-- `invalidateManifestCache()` / `forceManifestRefresh()` for webhooks
+Below assumes **Next.js (App Router)**. If you use nginx or Cloudflare instead, ask your integration contact for the equivalent rules; the **logic** is the same.
 
-Copy from reference: `marketing-proxy-lab/web/lib/manifest.ts`.
+### Step 1 — Save the settings
+
+In your hosting panel (e.g. Vercel → Environment Variables) or `.env.local`:
+
+| Setting name | Put here |
+|--------------|----------|
+| `TEMPLATE_ORIGIN` | Template URL (no `/` at the end) |
+| `MANIFEST_URL` | Full list URL |
+| `MANIFEST_SECRET` | List secret, if we gave you one (otherwise leave empty) |
+| `MANIFEST_POLL_MS` | How often to refresh the list in milliseconds (e.g. `300000` = 5 minutes) |
+| `TEMPLATE_ASSET_PREFIX` | Almost always `/blog-assets` |
+| `NEXT_PUBLIC_SITE_URL` | Your public site URL, e.g. `https://yoursite.com` |
+
+Optional later:
+
+| `MANIFEST_WEBHOOK_SECRET` | A password **you** choose; we call your refresh URL with it after publish |
 
 ---
 
-## Step 3 — Add `middleware.ts` (root of Next app)
+### Step 2 — Download and remember the list
 
-1. `await ensureManifestLoaded()`
-2. **Rewrite** (not redirect) to `TEMPLATE_ORIGIN` when:
-   - `/_next/image` (Next.js image optimizer for template HTML)
-   - `/blog-assets/*` (template `assetPrefix`)
-   - Path in manifest or under a manifest path (**Snoika wins** over your `app/` routes on conflict)
-3. `matcher`: include `/_next/image`; exclude your `/_next/static`, `favicon.ico`, `/api/integration/*`
+**In plain words:** your server keeps a copy of “which paths are ours” and refreshes it from `MANIFEST_URL` on a timer.
 
-Copy from reference: `marketing-proxy-lab/web/middleware.ts`.
+**What to add:** a small module (e.g. `lib/manifest.ts`) that:
+
+- Fetches the list from `MANIFEST_URL` (with the bearer secret if needed).
+- Stores paths in memory.
+- Re-fetches only after `MANIFEST_POLL_MS` (or when you force refresh).
+
+**Sample code:** use the `lib/manifest.ts` file from the integration sample package we sent (same folder structure as your Next app).
 
 ---
 
-## Step 4 — Add `next.config.ts` rewrite for images
+### Step 3 — Decide each request: yours or ours
 
-On Vercel, `/_next/image` may run **before** middleware. Add a **beforeFiles** rewrite to the template:
+**In plain words:** early on each request, check the path. If it is ours, pull the page from the template URL **inside the server** and send it to the browser as if it came from you. Use **rewrite**, not redirect.
 
-```ts
-beforeFiles: [
-  {
-    source: "/_next/image",
-    destination: `${TEMPLATE_ORIGIN}/_next/image`,
-  },
-],
+**What to add:** `middleware.ts` in the root of the Next project.
+
+It should send traffic to the template when the path is:
+
+- on the list, or
+- a **file under** a listed path (example: `/topics/yoga/hero.webp`),
+- or `/blog-assets/...` (styles and scripts for our pages),
+- or `/_next/image?...` (resized images for our pages).
+
+Leave everything else (your `/_next/static`, your `/about`, etc.) alone.
+
+**Sample code:** `middleware.ts` from the integration sample package.
+
+**Important:** listed paths override your own pages with the same path.
+
+---
+
+### Step 4 — Fix images on our pages
+
+**In plain words:** our HTML asks your domain for image URLs. Some of them must be forwarded to the template, or pictures break.
+
+**What to add:** in `next.config.ts`, forward `/_next/image` to `{TEMPLATE_ORIGIN}/_next/image` (a “before files” rewrite). On many hosts this is required in addition to middleware.
+
+**Sample code:** `next.config.ts` from the integration sample package.
+
+---
+
+### Step 5 — Optional: “refresh the list” URL
+
+**In plain words:** after we publish a new page, you can refresh the path list immediately instead of waiting for the timer.
+
+**What to add:** a private POST endpoint on your site (example path: `/api/integration/revalidate-manifest`). Only allow calls that send the password you set in `MANIFEST_WEBHOOK_SECRET`. That endpoint should clear the cached list and download it again.
+
+We can call this URL after publish if you share it with your integration contact.
+
+**Sample code:** `app/api/integration/revalidate-manifest/route.ts` from the sample package.
+
+You can skip this step at first and rely on the 5-minute poll.
+
+---
+
+### Step 6 — Check that it works
+
+| You open | You should see |
+|----------|----------------|
+| A page that is **only yours** (e.g. `/about`) | Your layout, your colors, your images |
+| A path **on the list** (e.g. `/topics/yoga`) | Our page design, but the address bar still says `yoursite.com/...` |
+| Browser developer tools → Network | No red CORS errors; requests to `/blog-assets/...` and images return success |
+
+**Sign-off checklist**
+
+1. Text and layout look correct on a listed path.  
+2. Images and styles on that path load.  
+3. Your own pages are unchanged.  
+4. The browser never jumps to the template domain.  
+5. After a new publish, the new path appears (within poll time or after refresh URL).
+
+**Common issues**
+
+| Problem | What to check |
+|---------|----------------|
+| Broken images on our pages | Step 3 and Step 4 (assets + image forwarding) |
+| Your homepage shows our content | `/` may be on the list; use another URL for your home or align with us |
+| New page not proxied yet | List not refreshed; wait or use Step 5 |
+
+---
+
+## Appendix — Prompt for an AI coding assistant
+
+Copy everything inside the box below into Cursor, ChatGPT, Claude, etc. Replace the words in CAPS with your real values. Attach or paste the **sample code files** from your integration package (`lib/manifest.ts`, `middleware.ts`, `next.config.ts`, optional revalidate route).
+
+```
+We need a reverse proxy integration on our Next.js website.
+
+BUSINESS GOAL
+- Visitors stay on https://OUR_DOMAIN (same address bar).
+- Some paths are hosted by our content partner; those paths must show partner HTML via server-side rewrite, not HTTP redirect.
+- All other paths stay our existing site.
+- If the same path exists on both sides, the partner’s published list wins.
+
+VALUES WE RECEIVED
+- Partner template base URL: https://PARTNER_TEMPLATE_HOST
+- Published path list URL: https://PARTNER_TEMPLATE_HOST/api/integration/published-paths
+- List API bearer token (if any): PARTNER_LIST_SECRET_OR_EMPTY
+- Our public site URL: https://OUR_DOMAIN
+- Partner static asset prefix: /blog-assets
+
+IMPLEMENTATION (match the sample files we were given)
+1. Environment variables: TEMPLATE_ORIGIN, MANIFEST_URL, MANIFEST_SECRET, MANIFEST_POLL_MS=300000, TEMPLATE_ASSET_PREFIX=/blog-assets, NEXT_PUBLIC_SITE_URL.
+2. lib/manifest.ts — poll the list URL on a timer; cache paths; support optional bearer auth.
+3. middleware.ts — rewrite to TEMPLATE_ORIGIN for: listed paths, files under listed paths, /blog-assets/*, /_next/image.
+4. next.config.ts — beforeFiles rewrite /_next/image to TEMPLATE_ORIGIN/_next/image.
+5. Optional POST route to force-refresh the cached list, secured with MANIFEST_WEBHOOK_SECRET.
+
+RULES
+- No redirect to PARTNER_TEMPLATE_HOST.
+- Do not fetch the list from browser JavaScript on every page view.
+
+ACCEPTANCE
+- https://OUR_DOMAIN/our-page → only our UI.
+- https://OUR_DOMAIN/a-listed-path → partner UI, URL still OUR_DOMAIN, images work.
+- No CORS errors on the listed path.
+
+Implement with minimal changes to our repo; follow our existing TypeScript and folder conventions.
 ```
 
-Set `images.unoptimized: true` on the customer app if you only use `<img>` locally.
-
-Copy from reference: `marketing-proxy-lab/web/next.config.ts`.
-
 ---
 
-## Step 5 — Optional webhook on your site
-
-`POST /api/integration/revalidate-manifest` with `Authorization: Bearer MANIFEST_WEBHOOK_SECRET` → calls `forceManifestRefresh()`.
-
-Snoika can call this after publish (configure URL in your ops later).
-
-Copy from reference: `marketing-proxy-lab/web/app/api/integration/revalidate-manifest/route.ts`.
-
----
-
-## Step 6 — Verify
-
-| Check | Expected |
-|-------|----------|
-| `curl MANIFEST_URL` | JSON `version: 1`, `paths` includes `/topics/yoga` |
-| Your local page (not in manifest) | Your layout, your assets |
-| `/topics/yoga` on **your** domain | Sol/GetSol HTML, **same** browser URL |
-| Network tab | `/blog-assets/*`, `/_next/image?...` return **200** on your domain |
-| No CORS errors | Browser only talks to your domain; proxy is server-side |
-
-**Acceptance criteria**
-
-1. Published paths from manifest render correctly (text, images, styles).
-2. Unpublished paths (e.g. `/about`) stay 100% your stack.
-3. If the same path exists in manifest and in your `app/`, **Snoika content wins**.
-4. Address bar never redirects to the template host.
-5. Manifest refresh works via poll or webhook without redeploying your app.
-
----
-
-## Troubleshooting
-
-| Symptom | Fix |
-|---------|-----|
-| Broken images on proxied pages | Proxy `/_next/image`, `/blog-assets`, and files under manifest paths |
-| 400 on `/_next/image` | Add `next.config` **beforeFiles** rewrite to template |
-| Your `/` shows template | `/` is in manifest; use another URL for marketing home or agree Snoika owns `/` |
-| Stale paths after publish | Webhook or lower `MANIFEST_POLL_MS` |
-
----
-
-## Appendix A — Copy-paste AI implementation prompt
-
-Give the block below to your coding agent (Cursor, Claude, etc.) together with your repo. Replace placeholders in ALL CAPS.
-
-```
-You are integrating Snoika marketing pages into an existing Next.js 15 App Router site on the CUSTOMER_DOMAIN.
-
-## Goal
-- URLs listed in Snoika’s manifest must be served on CUSTOMER_DOMAIN via server-side rewrite to TEMPLATE_ORIGIN (no HTTP redirect).
-- All other URLs remain the customer’s existing Next.js pages.
-- On path conflicts, Snoika (manifest) wins over local app routes.
-- Browser must not need cross-origin requests for HTML/CSS/JS/images on proxied pages.
-
-## Snoika-side (already deployed by Snoika)
-- TEMPLATE_ORIGIN = https://TEMPLATE_HOST
-- MANIFEST_URL = https://TEMPLATE_HOST/api/integration/published-paths
-- MANIFEST_SECRET = optional bearer token
-- Template uses assetPrefix /blog-assets
-
-## Tasks
-1. Add environment variables: TEMPLATE_ORIGIN, MANIFEST_URL, MANIFEST_SECRET (if any), MANIFEST_POLL_MS (300000), TEMPLATE_ASSET_PREFIX=/blog-assets, MANIFEST_WEBHOOK_SECRET (optional), NEXT_PUBLIC_SITE_URL=https://CUSTOMER_DOMAIN
-
-2. Create lib/manifest.ts:
-   - Poll MANIFEST_URL on a timer; cache path Set + etag; support If-None-Match 304
-   - shouldProxyToTemplate(path): true for exact manifest paths AND subpaths (e.g. /topics/yoga/hero.webp), but do not treat every URL as under manifest root "/" unless "/" is explicitly published
-   - export invalidateManifestCache, forceManifestRefresh
-
-3. Create middleware.ts at project root:
-   - Rewrite to TEMPLATE_ORIGIN for: /_next/image, /blog-assets/*, and shouldProxyToTemplate paths
-   - matcher includes /_next/image; excludes _next/static, favicon.ico, api/integration
-
-4. Update next.config.ts:
-   - images.unoptimized: true (if customer pages use plain img)
-   - rewrites().beforeFiles: /_next/image -> TEMPLATE_ORIGIN/_next/image
-
-5. Optional: app/api/integration/revalidate-manifest/route.ts POST with Bearer MANIFEST_WEBHOOK_SECRET calling forceManifestRefresh()
-
-6. Do NOT use client-side redirect to template. Do NOT fetch manifest from browser JavaScript on every page view.
-
-## Reference files (canonical)
-Mirror behavior of:
-- https://github.com/itbs-ai/marketing-proxy-lab/blob/main/web/lib/manifest.ts
-- https://github.com/itbs-ai/marketing-proxy-lab/blob/main/web/middleware.ts
-- https://github.com/itbs-ai/marketing-proxy-lab/blob/main/web/next.config.ts
-- https://github.com/itbs-ai/marketing-proxy-lab/blob/main/web/app/api/integration/revalidate-manifest/route.ts
-
-## Acceptance tests
-- curl MANIFEST_URL returns JSON version 1 with /topics/yoga in paths
-- CUSTOMER_DOMAIN/about (not in manifest) = customer UI only
-- CUSTOMER_DOMAIN/topics/yoga = template HTML, URL unchanged
-- CUSTOMER_DOMAIN/blog-assets/... and CUSTOMER_DOMAIN/_next/image?url=... return 200
-- No CORS console errors on proxied page
-
-Implement minimal diff; match project TypeScript and import style (@/ alias if present).
-```
-
----
-
-*Document version: December 2026 · GetSol / `clients/getsol` manifest API v1*
+*Integration guide · December 2026*

@@ -7,7 +7,7 @@ Minimal **customer marketing site** (Next.js) that polls the blog-template **pub
 **English (client handoff)**
 
 - [docs/marketing-proxy-integration-en.md](docs/marketing-proxy-integration-en.md)
-- [docs/marketing-proxy-integration-en.pdf](docs/marketing-proxy-integration-en.pdf) — steps 1–6 + AI prompt (Appendix A)
+- [docs/marketing-proxy-integration-en.pdf](docs/marketing-proxy-integration-en.pdf) — plain-language overview + steps + AI prompt
 
 **Russian**
 
